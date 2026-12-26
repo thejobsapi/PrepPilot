@@ -51,3 +51,14 @@ it("retries a failed sample load in the US before the sample size is known", asy
   await screen.findByText(/sample of 500 US jobs/);
   expect(axios.get.mock.calls[1][1].params).toEqual({ role: "engineer", country: "us" });
 });
+
+it.each(["de", "fr"])("keeps the configured Adzuna country %s visible on search", async (country) => {
+  axios.get.mockClear().mockResolvedValue({ data: { provider: "adzuna", country, jobs: [] } });
+  render(<JobsForYou />);
+  await screen.findByText(/from Adzuna/);
+  expect(screen.getByLabelText("Country").value).toBe(country);
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "Engineer" } });
+  fireEvent.submit(screen.getByRole("textbox").form);
+  await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(2));
+  expect(axios.get.mock.calls[1][1].params).toEqual({ role: "Engineer", country });
+});
