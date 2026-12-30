@@ -181,7 +181,7 @@ RATE_LIMIT_MAX_REQUESTS=100
 Jobs for You uses Adzuna by default. To use The [Jobs API](https://thejobsapi.com/), set one mode in `backend/.env` and restart the backend. Sign in to PrepPilot and open Jobs for You.
 
 - **Try with free sample jobs** (`JOBS_PROVIDER=thejobsapi-sample`). Browse the shared [US sample](https://api.thejobsapi.com/v1/demo/jobs?limit=3) without a provider account or key. The sample refreshes at midnight UTC. Try a title such as `engineer`.
-- **Connect your account** (`JOBS_PROVIDER=thejobsapi`). Set `THEJOBSAPI_KEY` on the server only. Signed-in users share this account's access and usage limits. Searches default to the US and support Canada, the UK, Australia and Germany where your plan allows. [API documentation](https://thejobsapi.com/docs)
+- **Connect your account** (`JOBS_PROVIDER=thejobsapi`). Set `THEJOBSAPI_KEY` on the server only. Signed-in users share this account's access and usage limits. An uncached search requests one page of up to ten jobs. If the page is empty and has a cursor, PrepPilot requests one more page. Searches default to the US and support Canada, the UK, Australia and Germany where your plan allows. [API documentation](https://thejobsapi.com/docs)
 
 Both modes fetch up to ten jobs per search. Only account searches use your key. They run on demand and reuse cached results for 24 hours.
 

@@ -91,7 +91,7 @@ it("uses a separate cache and the server key for account searches", async () => 
   expect(cache.findOne).toHaveBeenCalledWith({ cacheKey: "thejobsapi|engineer|de" });
   expect(axios.get).toHaveBeenCalledWith("https://api.thejobsapi.com/v1/jobs",
     expect.objectContaining({
-      params: { title: "engineer", country: "DE", limit: 10 },
+      params: { title: "engineer", country: "DE", limit: 10, description: "text" },
       headers: { Authorization: "Bearer test-key" },
       maxRedirects: 0,
     }));
@@ -112,4 +112,27 @@ it("identifies an invalid provider without contacting Adzuna", async () => {
   expect(res.status).toHaveBeenCalledWith(503);
   expect(res.json).toHaveBeenCalledWith({ message: expect.stringContaining("JOBS_PROVIDER") });
   expect(axios.get).not.toHaveBeenCalled();
+});
+
+it("follows an empty account page once before caching a result", async () => {
+  vi.stubEnv("JOBS_PROVIDER", "thejobsapi");
+  axios.get.mockResolvedValueOnce({ data: { jobs: [], next_cursor: "next+page" } });
+  axios.get.mockResolvedValueOnce({ data: { jobs: [{ ...posting, description_text: "Build tools" }] } });
+  const res = await search({ role: "Engineer" });
+  expect(axios.get).toHaveBeenCalledTimes(2);
+  expect(axios.get.mock.calls[1][1].params).toEqual({
+    title: "engineer", country: "US", limit: 10, description: "text", cursor: "next+page",
+  });
+  expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+    jobs: [expect.objectContaining({ description: "Build tools" })],
+  }));
+});
+
+it("does not cache an unfinished empty search or keep spending requests", async () => {
+  vi.stubEnv("JOBS_PROVIDER", "thejobsapi");
+  axios.get.mockResolvedValue({ data: { jobs: [], next_cursor: "more" } });
+  const res = await search({ role: "Engineer" });
+  expect(axios.get).toHaveBeenCalledTimes(2);
+  expect(cache.findOneAndUpdate).not.toHaveBeenCalled();
+  expect(res.status).toHaveBeenCalledWith(503);
 });

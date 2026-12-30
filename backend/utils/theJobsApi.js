@@ -19,23 +19,34 @@ function payLabel(pay) {
 async function fetchFromTheJobsApi(role, country, sample) {
   const params = { limit: 10 };
   if (role) params.title = role;
-  if (!sample) params.country = country.toUpperCase();
+  if (!sample) {
+    params.country = country.toUpperCase();
+    params.description = "text";
+  }
 
-  const { data } = await axios.get(
-    sample
-      ? "https://api.thejobsapi.com/v1/demo/jobs"
-      : "https://api.thejobsapi.com/v1/jobs",
-    {
-      params,
+  const url = sample
+    ? "https://api.thejobsapi.com/v1/demo/jobs"
+    : "https://api.thejobsapi.com/v1/jobs";
+  const load = async (query) => {
+    const { data } = await axios.get(url, {
+      params: query,
       timeout: 10000,
       maxRedirects: 0,
       headers: sample
         ? {}
         : { Authorization: `Bearer ${process.env.THEJOBSAPI_KEY.trim()}` },
+    });
+    if (!Array.isArray(data?.jobs) || (sample && !Number.isInteger(data.sample?.size))) {
+      throw new Error("Invalid job listings response");
     }
-  );
-  if (!Array.isArray(data?.jobs) || (sample && !Number.isInteger(data.sample?.size))) {
-    throw new Error("Invalid job listings response");
+    return data;
+  };
+
+  let data = await load(params);
+  // An empty page with a cursor is not a final result. Bound account usage.
+  if (!sample && !data.jobs.length && data.next_cursor) {
+    data = await load({ ...params, cursor: data.next_cursor });
+    if (!data.jobs.length && data.next_cursor) return { incomplete: true };
   }
 
   const jobs = [];

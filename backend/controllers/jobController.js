@@ -113,9 +113,13 @@ exports.getJobs = async (req, res) => {
       return res.json({ ...info, jobs: cached.jobs, source: "cache", sampleSize: cached.sampleSize });
     }
 
-    const { jobs, sampleSize } = USE_JOBS_API
+    const { jobs, sampleSize, incomplete } = USE_JOBS_API
       ? await fetchFromTheJobsApi(role, country, SAMPLE)
       : { jobs: await fetchFromAdzuna(role, country) };
+
+    if (incomplete) {
+      return res.status(503).json({ ...info, incomplete: true, message: "Search incomplete. Please narrow your search." });
+    }
 
     await JobCache.findOneAndUpdate(
       { cacheKey },

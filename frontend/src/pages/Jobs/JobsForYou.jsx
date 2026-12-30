@@ -72,11 +72,13 @@ const JobsForYou = () => {
   const [country, setCountry] = useState("in");
   const [loading, setLoading] = useState(true);
   const [customRole, setCustomRole] = useState("");
+  const [incomplete, setIncomplete] = useState(false);
   const [searchError, setSearchError] = useState("");
 
   const fetchJobs = async (selectedCountry, overrideRole = "") => {
     const id = ++request.current;
     setLoading(true);
+    setIncomplete(false);
     try {
       const params = { country: selectedCountry };
       if (overrideRole) params.role = overrideRole;
@@ -96,7 +98,11 @@ const JobsForYou = () => {
         setCountry(failedProvider === "thejobsapi-sample" ? "us" : selectedCountry || "us");
       }
       setJobs([]);
-      toast.error("Failed to load job listings. Please try again.");
+      if (error.response?.data?.incomplete) {
+        setIncomplete(true);
+      } else {
+        toast.error("Failed to load job listings. Please try again.");
+      }
     } finally {
       if (id === request.current) setLoading(false);
     }
@@ -187,6 +193,10 @@ const JobsForYou = () => {
           <div className="flex items-center justify-center py-32">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-violet-600"></div>
           </div>
+        ) : incomplete ? (
+          <p role="alert" className="py-12 text-center">
+            Search incomplete. Try a more specific job title.
+          </p>
         ) : jobs.length > 0 ? (
           <>
             <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">

@@ -62,3 +62,11 @@ it.each(["de", "fr"])("keeps the configured Adzuna country %s visible on search"
   await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(2));
   expect(axios.get.mock.calls[1][1].params).toEqual({ role: "Engineer", country });
 });
+
+it("distinguishes an unfinished search from no matching jobs", async () => {
+  const data = { provider: "thejobsapi", incomplete: true };
+  axios.get.mockRejectedValueOnce({ response: { status: 503, data } });
+  render(<JobsForYou />);
+  await screen.findByText(/Search incomplete/);
+  expect(screen.queryByText("No listings found")).toBeNull();
+});
