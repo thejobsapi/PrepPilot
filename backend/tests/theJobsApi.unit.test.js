@@ -136,3 +136,23 @@ it("does not cache an unfinished empty search or keep spending requests", async 
   expect(cache.findOneAndUpdate).not.toHaveBeenCalled();
   expect(res.status).toHaveBeenCalledWith(503);
 });
+
+it("follows a page with only rejected listings before caching", async () => {
+  vi.stubEnv("JOBS_PROVIDER", "thejobsapi");
+  axios.get.mockResolvedValueOnce({ data: { jobs: [{ ...posting, url: null }], next_cursor: "next" } });
+  axios.get.mockResolvedValueOnce({ data: { jobs: [posting] } });
+  const res = await search({ role: "Engineer" });
+  expect(axios.get.mock.calls[1][1].params.cursor).toBe("next");
+  expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+    jobs: [expect.objectContaining({ id: "12" })],
+  }));
+});
+
+it("does not cache two filtered pages when a cursor remains", async () => {
+  vi.stubEnv("JOBS_PROVIDER", "thejobsapi");
+  axios.get.mockResolvedValue({ data: { jobs: [{ ...posting, id: null }, { ...posting, title: "" }], next_cursor: "more" } });
+  const res = await search({ role: "Engineer" });
+  expect(axios.get).toHaveBeenCalledTimes(2);
+  expect(cache.findOneAndUpdate).not.toHaveBeenCalled();
+  expect(res.status).toHaveBeenCalledWith(503);
+});

@@ -43,14 +43,19 @@ async function fetchFromTheJobsApi(role, country, sample) {
   };
 
   let data = await load(params);
-  // An empty page with a cursor is not a final result. Bound account usage.
-  if (!sample && !data.jobs.length && data.next_cursor) {
+  let jobs = mapListings(data.jobs);
+  // A page may have rows but no usable links. Follow at most one cursor.
+  if (!sample && !jobs.length && data.next_cursor) {
     data = await load({ ...params, cursor: data.next_cursor });
-    if (!data.jobs.length && data.next_cursor) return { incomplete: true };
+    jobs = mapListings(data.jobs);
+    if (!jobs.length && data.next_cursor) return { incomplete: true };
   }
+  return { jobs, sampleSize: sample ? data.sample.size : undefined };
+}
 
+function mapListings(rows) {
   const jobs = [];
-  for (const job of data.jobs) {
+  for (const job of rows) {
     const url = [job?.apply_url, job?.url].find(isWebUrl);
     if (!url || !job.title || job.id == null) continue;
 
@@ -71,7 +76,7 @@ async function fetchFromTheJobsApi(role, country, sample) {
       created: job.posted_at || job.first_seen_at,
     });
   }
-  return { jobs, sampleSize: sample ? data.sample.size : undefined };
+  return jobs;
 }
 
 module.exports = { fetchFromTheJobsApi };
